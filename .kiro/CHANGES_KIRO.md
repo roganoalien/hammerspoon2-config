@@ -7,3 +7,6 @@
 
 ## Reverted mic polling
 - `src/mic/index.ts`: removed the 1s snapshot poll; back to event-driven updates only.
+
+## Simplify mic module
+- `src/mic/index.ts`: `refresh(event)` now takes the triggering event ("init" | "min" | "vmin" | "inUse") and updates only what it affects. Removed helper functions (isMuted, inputVolumePercent, syncVisibility) and the three duplicate handlers; listeners are bound/unbound in a loop.
