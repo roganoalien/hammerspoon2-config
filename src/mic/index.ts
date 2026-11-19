@@ -20,7 +20,7 @@ const iconMuted = HSImage.fromSymbol("mic.slash.fill");
 if (iconLive) iconLive.template = true;
 if (iconMuted) iconMuted.template = true;
 
-const bar: HSMenuBarItem = hs.menubar.create();
+const bar: HSMenuBarItem = hs.menubar.create(true);
 
 // --- Helpers ----------------------------------------------------------------
 
@@ -35,7 +35,15 @@ const inputVolumePercent = (): number | null => {
 	return Math.round(vol * 100);
 };
 
+const syncVisibility = () => {
+	const inUse = mic ? mic.isInUse : false;
+	if (inUse === bar.isVisible()) return;
+	if (inUse) bar.show();
+	else bar.hide();
+};
+
 const refresh = () => {
+	syncVisibility();
 	const muted = isMuted();
 	const name = mic ? mic.name : "No input device";
 	const pct = inputVolumePercent();
@@ -78,6 +86,9 @@ const onMuteChange = () => refresh();
 // Called by the per-device "vmin" (input volume changed) event.
 const onVolumeChange = () => refresh();
 
+// Called by the per-device "inUse" (any process started/stopped using input) event.
+const onUseChange = () => refresh();
+
 // (Re)bind listeners to whatever the current default input device is.
 const bindMic = () => {
 	// Detach from the previous device if we had one.
@@ -85,6 +96,7 @@ const bindMic = () => {
 		try {
 			mic.off("min", onMuteChange);
 			mic.off("vmin", onVolumeChange);
+			mic.off("inUse", onUseChange);
 		} catch (e) {
 			/* device may be gone; ignore */
 			console.error(e);
@@ -103,6 +115,11 @@ const bindMic = () => {
 			mic.on("vmin", onVolumeChange);
 		} catch (err) {
 			console.error(`mic.js: failed to watch input volume: ${err}`);
+		}
+		try {
+			mic.on("inUse", onUseChange);
+		} catch (err) {
+			console.error(`mic.js: failed to watch input usage: ${err}`);
 		}
 	}
 
