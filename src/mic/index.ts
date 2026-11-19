@@ -42,7 +42,13 @@ const syncVisibility = () => {
 	else bar.hide();
 };
 
+let lastSnapshot = "";
+
+const snapshot = (): string =>
+	mic ? `${mic.uid}|${mic.isInUse}|${mic.inputMuted}|${mic.inputVolume}` : "none";
+
 const refresh = () => {
+	lastSnapshot = snapshot();
 	syncVisibility();
 	const muted = isMuted();
 	const name = mic ? mic.name : "No input device";
@@ -140,6 +146,12 @@ try {
 } catch (err) {
 	console.error(`mic.js: failed to watch default input device: ${err}`);
 }
+
+// Fallback for changes made by other apps that don't emit CoreAudio events.
+const POLL_INTERVAL_SECONDS = 1;
+export const pollTimer: HSTimer = hs.timer.doEvery(POLL_INTERVAL_SECONDS, () => {
+	if (snapshot() !== lastSnapshot) refresh();
+});
 
 // --- Intercept the mic / F5 key (keyCode 176) -------------------------------
 // This key normally triggers macOS Dictation. We tap it, suppress it with
