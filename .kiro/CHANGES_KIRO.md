@@ -26,3 +26,6 @@
 - `src/capslock/index.ts`: event tap created once and reused; menu is now a function (`setMenu(buildMenu)`) built on open, which fixes stale checkmarks and stops rebuilding it on every toggle; position items generated from one list; overlay icon uses the shared cached tint; split permission dialog into `requestPermission`; removed dead code and commented code; fixed "MackBook" typo.
 - `src/capslock/utils.ts`: `whiteSymbol` removed (shared `tintSymbol`); `frameForAnchor` is table-driven.
 - `src/capslock/types.ts`: added `AnchorFrame`.
+
+## Refactor mic
+- `src/mic/index.ts`: menu is a function built on open (no `setMenu` on each volume event); `statusText` helper; listener bind/unbind via a single `eachListener`; trimmed comments.
