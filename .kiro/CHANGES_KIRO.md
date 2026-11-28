@@ -21,3 +21,8 @@
 - `src/windowManager/menus.ts`: `MENU` built from a `button()` factory; removed unused `label`.
 - `src/windowManager/types.ts`: readonly `MenuButton`, new `Direction` type.
 - `src/windowManager/utils.ts`: removed `as HSRect` cast, explicit return types, typed `Direction`.
+
+## Refactor capslock
+- `src/capslock/index.ts`: event tap created once and reused; menu is now a function (`setMenu(buildMenu)`) built on open, which fixes stale checkmarks and stops rebuilding it on every toggle; position items generated from one list; overlay icon uses the shared cached tint; split permission dialog into `requestPermission`; removed dead code and commented code; fixed "MackBook" typo.
+- `src/capslock/utils.ts`: `whiteSymbol` removed (shared `tintSymbol`); `frameForAnchor` is table-driven.
+- `src/capslock/types.ts`: added `AnchorFrame`.

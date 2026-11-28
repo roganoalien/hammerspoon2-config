@@ -1,47 +1,48 @@
 import { TARGET_KEYBOARD } from "@/globals/constants";
+import { tintSymbol } from "@/globals/tint";
 import { findTargetKeyboardID } from "@/globals/utils";
 import type { AnchorPosType } from "./types";
-import { frameForAnchor, whiteSymbol } from "./utils";
+import { frameForAnchor } from "./utils";
 
-// Constants
-const hasInputMonitoring: boolean = hs.permissions.checkInputMonitoring();
+const OVERLAY_ICON_SIZE = 25;
+const OVERLAY_COLOR = "#FFFFFF";
+const OVERLAY_BG = "#16161E";
+
+const POSITION_ITEMS: ReadonlyArray<readonly [AnchorPosType, string]> = [
+	["center", "Center"],
+	["bottom-left", "Bottom Left"],
+	["bottom-center", "Bottom Center"],
+	["bottom-right", "Bottom Right"],
+	["top-left", "Top Left"],
+	["top-center", "Top Center"],
+	["top-right", "Top Right"],
+];
+
 const iconCapsOn = HSImage.fromSymbol("capslock.fill");
 const iconCapsOff = HSImage.fromSymbol("capslock");
 if (iconCapsOn) iconCapsOn.template = true;
 if (iconCapsOff) iconCapsOff.template = true;
-// Variable state
-// let lastCapsState: boolean | null = null;
+
 let menuBar: HSMenuBarItem | null = null;
-let overlay: HSUIWindow | undefined;
+let capsTap: HSEventTap | null = null;
+let overlay: HSUIWindow | null = null;
 let overlayPos: AnchorPosType = "bottom-center";
 
-const overlayObject = () => {
-	const ICON = 25;
-	const ICON_COLOR = "#FFFFFF";
+const buildOverlay = (): HSUIWindow | null => {
 	const screen = hs.window.focusedWindow()?.screen ?? hs.screen.main();
-	if (!screen) return;
+	if (!screen) return null;
 
-	const frame = frameForAnchor(overlayPos, screen.frame);
-	const icon = whiteSymbol("capslock.fill", ICON);
+	const win = hs.ui.window(frameForAnchor(overlayPos, screen.frame));
+	win.titled(false).level("status" as Parameters<HSUIWindow["level"]>[0]);
 
-	const overlayTemp = hs.ui.window(frame);
-	// Window levels in order:
-	// normal -- default level of ordinary application windows
-	// dock -- around the dock level
-	// floating -- above normal windows (utility/HUD overlay that stays above regular app windows)
-	// status -- status-item level, higher than floating
-	// popUpMenu -- the level used for pop-up menus; very high in the stack
-	// screenSaver -- the screen saver level, effectively the highest here (above almost everything)
-	overlayTemp.titled(false).level("status" as Parameters<HSUIWindow["level"]>[0]);
-
-	// Center image
+	const icon = tintSymbol("capslock.fill", OVERLAY_COLOR, OVERLAY_ICON_SIZE);
 	if (icon) {
-		overlayTemp
+		win
 			.zstack()
 			.spacing(0)
 			.padding(0)
 			.rectangle()
-			.fill("#16161E")
+			.fill(OVERLAY_BG)
 			.cornerRadius(10)
 			.opacity(0.75)
 			.frame({ h: "100%", w: "100%" })
@@ -49,158 +50,81 @@ const overlayObject = () => {
 			.image(icon)
 			.aspectRatio("fit")
 			.text("capslock on")
-			.foregroundColor(ICON_COLOR);
-		// overlayTemp.image(icon).resizable().aspectRatio("fit").frame({ h: ICON, w: ICON });
+			.foregroundColor(OVERLAY_COLOR);
 	} else {
-		// Fallback if no sf symbol
-		overlayTemp
+		win
 			.vstack()
 			.spacing(0)
 			.padding(0)
 			.rectangle()
-			.fill("#16161E")
+			.fill(OVERLAY_BG)
 			.cornerRadius(10)
 			.opacity(0.75)
 			.frame({ h: "100%", w: "100%" })
 			.text("⇪")
-			.foregroundColor(ICON_COLOR)
+			.foregroundColor(OVERLAY_COLOR)
 			.text("capslock on")
-			.foregroundColor(ICON_COLOR);
+			.foregroundColor(OVERLAY_COLOR);
 	}
-	return overlayTemp;
+	return win;
 };
 
-// Functions
-const capsUIDisplay = (show: boolean) => {
-	if (overlay) {
-		overlay.destroy();
-		overlay = undefined;
-	}
-	if (show) {
-		overlay = overlayObject();
-		if (overlay) {
-			overlay.show();
-		}
-	}
+const showOverlay = (show: boolean): void => {
+	overlay?.destroy();
+	overlay = show ? buildOverlay() : null;
+	overlay?.show();
 };
 
-const capWatcher = () => {
-	// CAPS_LOCK System Key listener
+const buildMenu = (): Array<Record<string, unknown>> => [
+	{ disabled: true, title: findTargetKeyboardID() ? TARGET_KEYBOARD : "MacBook Keyboard" },
+	{ title: "-" },
+	...POSITION_ITEMS.map(([position, title]) => ({
+		checked: overlayPos === position,
+		disabled: overlayPos === position,
+		fn: () => {
+			overlayPos = position;
+		},
+		title,
+	})),
+];
+
+const refreshIcon = (): void => {
+	if (!menuBar) return;
+	const on = hs.keyboard.capsLockState();
+	showOverlay(on);
+	menuBar.setIcon(on ? iconCapsOn : iconCapsOff);
+};
+
+const startCapsTap = (): void => {
+	if (capsTap) return;
 	const systemDefined = hs.eventtap.eventTypes.systemDefined;
 	if (systemDefined === undefined) return;
-	return hs.eventtap.addWatcher(
+
+	capsTap = hs.eventtap.addWatcher(
 		[systemDefined],
 		(event) => {
-			const sk = event.systemKey; // regular event types returns null;
-			if (sk && sk.key === "CAPS_LOCK" && sk.isDown) {
-				refreshIcon();
-			}
+			const key = event.systemKey;
+			if (key?.key === "CAPS_LOCK" && key.isDown) refreshIcon();
 			return undefined;
 		},
 		true,
 	);
+	capsTap?.start();
 };
 
-const isCapsOn = (): boolean => {
-	return hs.keyboard.capsLockState();
-};
-
-const refreshIcon = () => {
-	if (!menuBar) return;
-	const on = isCapsOn();
-
-	// if (on === lastCapsState) return;
-	// lastCapsState = on;
-
-	capsUIDisplay(on);
-	menuBar.setIcon(on ? iconCapsOn : iconCapsOff);
-	menuBar.setMenu([
-		{ disabled: true, title: findTargetKeyboardID() ? TARGET_KEYBOARD : "MackBook Keyboard" },
-		{ title: "-" },
-		{
-			checked: overlayPos === "center",
-			disabled: overlayPos === "center",
-			fn: () => {
-				overlayPos = "center";
-			},
-			title: "Center",
-		},
-		{
-			checked: overlayPos === "bottom-left",
-			disabled: overlayPos === "bottom-left",
-			fn: () => {
-				overlayPos = "bottom-left";
-			},
-			title: "Bottom Left",
-		},
-		{
-			checked: overlayPos === "bottom-center",
-			disabled: overlayPos === "bottom-center",
-			fn: () => {
-				overlayPos = "bottom-center";
-			},
-			title: "Bottom Center",
-		},
-		{
-			checked: overlayPos === "bottom-right",
-			disabled: overlayPos === "bottom-right",
-			fn: () => {
-				overlayPos = "bottom-right";
-			},
-			title: "Bottom Right",
-		},
-		{
-			checked: overlayPos === "top-left",
-			disabled: overlayPos === "top-left",
-			fn: () => {
-				overlayPos = "top-left";
-			},
-			title: "Top Left",
-		},
-		{
-			checked: overlayPos === "top-center",
-			disabled: overlayPos === "top-center",
-			fn: () => {
-				overlayPos = "top-center";
-			},
-			title: "Top Center",
-		},
-		{
-			checked: overlayPos === "top-right",
-			disabled: overlayPos === "top-right",
-			fn: () => {
-				overlayPos = "top-right";
-			},
-			title: "Top Right",
-		},
-	]);
-};
-
-// TRIGGER MAIN CODE
-const capsInit = (enabled: boolean) => {
-	if (enabled) {
-		// Starts listener for CAPS_LOCK key pressed
-		capWatcher()?.start();
-
-		if (menuBar) {
-			refreshIcon();
-			return;
-		}
-		menuBar = hs.menubar.create();
-		// lastCapsState = null;
+const startCapsLock = (): void => {
+	startCapsTap();
+	if (menuBar) {
 		refreshIcon();
-		hs.notify.show("Capslock", "Working correctly", () => {
-			console.log("Hammerspoon 2 config loaded successfully.");
-		});
-	} else {
-		hs.ui.alert("Disabling capslock").font(HSFont.title2()).duration(2).padding(30).show();
+		return;
 	}
+	menuBar = hs.menubar.create();
+	menuBar.setMenu(buildMenu);
+	refreshIcon();
+	hs.notify.show("Capslock", "Working correctly", () => undefined);
 };
 
-// Validate permissions
-if (hasInputMonitoring) {
-	capsInit(true);
-} else {
+const requestPermission = (): void => {
 	hs.ui
 		.dialog("Input Monitoring failed!")
 		.informativeText(
@@ -208,21 +132,17 @@ if (hasInputMonitoring) {
 		)
 		.buttons(["Continue", "Reload Config", "Request Permission"])
 		.onButton((index) => {
-			switch (index) {
-				case 0:
-					capsInit(false);
-					break;
-				case 2:
-					hs.permissions.requestInputMonitoring();
-					break;
-				default:
-					hs.reload();
-					break;
-			}
-			if (index === 1) {
+			if (index === 0) {
+				hs.ui.alert("Disabling capslock").font(HSFont.title2()).duration(2).padding(30).show();
+			} else if (index === 2) {
+				hs.permissions.requestInputMonitoring();
 			} else {
+				hs.reload();
 			}
 		})
 		.style("critical")
 		.show();
-}
+};
+
+if (hs.permissions.checkInputMonitoring()) startCapsLock();
+else requestPermission();
