@@ -29,3 +29,8 @@
 
 ## Refactor mic
 - `src/mic/index.ts`: menu is a function built on open (no `setMenu` on each volume event); `statusText` helper; listener bind/unbind via a single `eachListener`; trimmed comments.
+
+## Refactor keyboardLayout
+- `src/keyboardLayout/index.ts`: single function menu (`buildMenu`), simplified `toggleState` (state flips first, icon derived from it), `setLayout` only when `hs.keycodes.currentLayout()` differs, layout names as constants.
+- `src/globals/constants.ts`: `allowedApps` is now a `ReadonlySet<string>`.
+- `src/keyboardLayout/types.ts`: unchanged type, rewritten file.
