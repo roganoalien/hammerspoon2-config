@@ -8,4 +8,5 @@ export const allowedApps: string[] = [
 	"dev.zed.Zed", // Zed
 	"com.usebruno.app", // Bruno
 	"com.apple.dt.Xcode", // Xcode
+	"app.liten.Gram", // Gram
 ];
