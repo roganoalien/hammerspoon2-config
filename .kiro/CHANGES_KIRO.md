@@ -13,3 +13,11 @@
 
 ## Update types to beta.4
 - `hammerspoon.d.ts`: replaced with https://www.hammerspoon.org/2/1.0.0-beta.4/hammerspoon.d.ts (adds hs.windowfilter, hs.distributednotifications, HSSpace, HSImage.toDataURL/toUint8Array, hs.window.frontmostWindow/forID).
+
+## Refactor windowManager, shared tint helper
+- `src/globals/tint.ts` (new): shared `tintSymbol(name, hex, box)` with a result cache, plus `canvasColor`.
+- `src/windowManager/tint.ts`: removed (moved to globals).
+- `src/windowManager/draw.ts`: uses the shared cached tint helper.
+- `src/windowManager/menus.ts`: `MENU` built from a `button()` factory; removed unused `label`.
+- `src/windowManager/types.ts`: readonly `MenuButton`, new `Direction` type.
+- `src/windowManager/utils.ts`: removed `as HSRect` cast, explicit return types, typed `Direction`.

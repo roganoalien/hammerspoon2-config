@@ -1,6 +1,7 @@
 // Draws the on-screen menu window. Returns the created HSUIWindow (or null on
 // failure) so the caller can track and destroy it.
 
+import { tintSymbol } from "@/globals/tint";
 import {
 	BG,
 	COLUMNS,
@@ -11,12 +12,11 @@ import {
 	SPACING,
 	TILE,
 } from "./config";
-import { tintSymbol } from "./tint";
 import type { MenuButton } from "./types";
 
 // Mirrors the repo's screen presenter: build the window, then lay a vstack of
 // hstack rows, each cell a vstack of {image/rectangle, letter text}.
-export const draw = (menu: MenuButton[]): HSUIWindow | null => {
+export const draw = (menu: readonly MenuButton[]): HSUIWindow | null => {
 	try {
 		const rows = Math.ceil(menu.length / COLUMNS);
 		const width = COLUMNS * TILE + (COLUMNS - 1) * SPACING + PADDING * 2;
@@ -44,7 +44,7 @@ export const draw = (menu: MenuButton[]): HSUIWindow | null => {
 
 				win.vstack().spacing(2);
 
-				const icon = tintSymbol(button.symbol, ICON_COLOR);
+				const icon = tintSymbol(button.symbol, ICON_COLOR, TILE * 2);
 				if (icon) {
 					win.image(icon).resizable().aspectRatio("fit").frame({ h: TILE, w: TILE });
 				} else {

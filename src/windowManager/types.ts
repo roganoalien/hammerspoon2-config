@@ -1,11 +1,12 @@
 // Shared types for the windowManager on-screen menu.
 
 export interface MenuButton {
-	key: string;
-	label: string;
-	symbol: string; // SF Symbol name
-	fn: () => void;
+	readonly key: string;
+	readonly symbol: string;
+	readonly fn: () => void;
 }
+
+export type Direction = "down" | "left" | "right" | "up";
 
 export type CordinatesType = {
 	x: number;
