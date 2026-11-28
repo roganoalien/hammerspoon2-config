@@ -10,3 +10,6 @@
 
 ## Simplify mic module
 - `src/mic/index.ts`: `refresh(event)` now takes the triggering event ("init" | "min" | "vmin" | "inUse") and updates only what it affects. Removed helper functions (isMuted, inputVolumePercent, syncVisibility) and the three duplicate handlers; listeners are bound/unbound in a loop.
+
+## Update types to beta.4
+- `hammerspoon.d.ts`: replaced with https://www.hammerspoon.org/2/1.0.0-beta.4/hammerspoon.d.ts (adds hs.windowfilter, hs.distributednotifications, HSSpace, HSImage.toDataURL/toUint8Array, hs.window.frontmostWindow/forID).
