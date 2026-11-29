@@ -12,7 +12,7 @@ Hammerspoon runtime loads.
 
 The authoritative reference for the Hammerspoon 2 API is:
 
-**https://cmsj.github.io/Hammerspoon2/main/js/**
+**https://www.hammerspoon.org/2/1.0.0-beta.4/ts/**
 
 Always consult it when using or reasoning about any `hs.*` module, global type
 (`HSImage`, `HSColor`, `HSAudioDevice`, etc.), event name, or method signature.

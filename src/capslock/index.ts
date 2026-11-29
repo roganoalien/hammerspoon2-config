@@ -26,7 +26,7 @@ if (iconCapsOff) iconCapsOff.template = true;
 let menuBar: HSMenuBarItem | null = null;
 let capsTap: HSEventTap | null = null;
 let overlay: HSUIWindow | null = null;
-let overlayPos: AnchorPosType = "bottom-center";
+let overlayPos: AnchorPosType = "top-center";
 
 const buildOverlay = (): HSUIWindow | null => {
 	const screen = hs.window.focusedWindow()?.screen ?? hs.screen.main();
